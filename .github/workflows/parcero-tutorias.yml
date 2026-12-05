@@ -1,0 +1,156 @@
+# Colmena · Parcero - Tutorías
+# Cada vez que alguien cambia proyectos/parcero-tutorias, GitHub revisa lo mismo que se despliega:
+#   1. pruebas    → pytest de la API (SQLite en memoria del runner)
+#   2. endpoints  → enciende la API contra PostgreSQL (como Render + Supabase) y recorre todos los endpoints
+#   3. imagen     → construye el Dockerfile, enciende el contenedor y repite la revisión de endpoints
+#   4. web        → corre build.js (como Vercel) y comprueba que dist/ trae todo lo que pide index.html
+# La revisión de endpoints es scripts/revisar_endpoints.py: también sirve en local o contra Render.
+
+name: Parcero · pruebas, endpoints y web
+
+on:
+  push:
+    paths:
+      - "proyectos/parcero-tutorias/**"
+      - ".github/workflows/parcero-tutorias.yml"
+  pull_request:
+    paths:
+      - "proyectos/parcero-tutorias/**"
+      - ".github/workflows/parcero-tutorias.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# Si llega un push nuevo a la misma rama, se cancela la ejecución anterior
+concurrency:
+  group: parcero-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    working-directory: proyectos/parcero-tutorias
+
+jobs:
+  # JOB 1 · Pruebas unitarias de la API
+  pruebas:
+    name: Pruebas de la API
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: proyectos/parcero-tutorias/requirements.txt
+      - run: pip install -r requirements.txt pytest
+      - run: python -m pytest -q
+
+  # JOB 2 · Endpoints con la API encendida sobre PostgreSQL
+  endpoints:
+    name: Endpoints sobre PostgreSQL
+    needs: pruebas
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_DB: colmena
+          POSTGRES_USER: colmena
+          POSTGRES_PASSWORD: colmena-ci
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U colmena -d colmena"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
+    env:
+      DB_HOST: 127.0.0.1
+      DB_PORT: "5432"
+      DB_NAME: colmena
+      DB_USER: colmena
+      DB_PASSWORD: colmena-ci
+      SEED_DEMO: "true"
+      APP_VERSION: ci
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: proyectos/parcero-tutorias/requirements.txt
+      - run: pip install -r requirements.txt
+      - name: Encender la API
+        run: |
+          nohup uvicorn app.main:app --host 127.0.0.1 --port 8080 > "$RUNNER_TEMP/api.log" 2>&1 &
+          for i in $(seq 1 30); do
+            curl -fsS http://127.0.0.1:8080/listo && exit 0
+            sleep 1
+          done
+          echo "::error::La API no respondió /listo en 30 segundos"
+          cat "$RUNNER_TEMP/api.log"
+          exit 1
+      - name: Revisar endpoints
+        run: python scripts/revisar_endpoints.py http://127.0.0.1:8080
+      - name: Log de la API
+        if: always()
+        run: cat "$RUNNER_TEMP/api.log"
+
+  # JOB 3 · La imagen Docker arranca y responde
+  imagen:
+    name: Imagen Docker
+    needs: pruebas
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - name: Construir la imagen
+        run: docker build --build-arg APP_VERSION=ci -t colmena/parcero-tutorias:ci .
+      - name: Encender el contenedor
+        run: |
+          docker run -d --name parcero -p 8080:8080 -e SEED_DEMO=true colmena/parcero-tutorias:ci
+          for i in $(seq 1 30); do
+            curl -fsS http://127.0.0.1:8080/listo && exit 0
+            sleep 1
+          done
+          echo "::error::El contenedor no respondió /listo en 30 segundos"
+          docker logs parcero
+          exit 1
+      - name: Revisar endpoints
+        run: python3 scripts/revisar_endpoints.py http://127.0.0.1:8080
+      - name: Log del contenedor
+        if: always()
+        run: docker logs parcero || true
+
+  # JOB 4 · Build de la web como lo hace Vercel
+  web:
+    name: Build de la web
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: proyectos/parcero-tutorias/web
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: "22"
+      - name: Revisar sintaxis de los scripts
+        run: for f in *.js; do node --check "$f"; done
+      - name: Construir dist/
+        env:
+          API_URL: https://api.ejemplo.test
+        run: node build.js
+      - name: dist/ trae todo lo que pide index.html
+        run: |
+          falta=0
+          for f in $(grep -oE '(src|href)="[^"]+"' index.html | sed -E 's/^(src|href)="//; s/"$//' | grep -vE '^(https?:|//|#|mailto:)'); do
+            if [ -s "dist/$f" ]; then
+              echo "ok   dist/$f"
+            else
+              echo "::error file=proyectos/parcero-tutorias/web/build.js::dist/$f no existe: agrégalo a la lista de build.js"
+              falta=1
+            fi
+          done
+          exit $falta
+      - name: config.js usa API_URL
+        run: grep -q 'https://api.ejemplo.test' dist/config.js

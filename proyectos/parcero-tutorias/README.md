@@ -66,6 +66,18 @@ cd proyectos/parcero-tutorias
 pytest -v
 ```
 
+Para revisar todos los endpoints contra una API encendida (local o Render):
+
+```bash
+python scripts/revisar_endpoints.py                      # http://127.0.0.1:8080
+python scripts/revisar_endpoints.py https://TU-API.onrender.com
+```
+
+Ojo: el script crea datos de prueba (una materia `ci-materia-…` con su estudiante, tutor y tutoría finalizada). Contra la base real, quedan guardados.
+
+GitHub Actions (`.github/workflows/parcero-tutorias.yml`) corre todo esto en cada cambio de esta carpeta:
+pruebas, endpoints sobre PostgreSQL, imagen Docker y build de la web.
+
 ## Endpoints principales
 
 | Método y ruta | Propósito |
