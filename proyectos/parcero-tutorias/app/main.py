@@ -32,6 +32,27 @@ RUTA_BASE = Path(__file__).resolve().parent.parent
 if str(RUTA_BASE) not in sys.path:
     sys.path.insert(0, str(RUTA_BASE))
 
+
+def _cargar_env_si_existe() -> None:
+    """Carga variables desde .env en ejecución local sin sobrescribir variables reales del sistema."""
+    if "PYTEST_CURRENT_TEST" in os.environ:
+        return
+    archivo_env = RUTA_BASE / ".env"
+    if not archivo_env.is_file():
+        return
+    for linea in archivo_env.read_text(encoding="utf-8").splitlines():
+        linea = linea.strip()
+        if not linea or linea.startswith("#") or "=" not in linea:
+            continue
+        clave, valor = linea.split("=", 1)
+        clave = clave.strip()
+        valor = valor.strip().strip('"').strip("'")
+        if clave:
+            os.environ.setdefault(clave, valor)
+
+
+_cargar_env_si_existe()
+
 from app.db import (
     abrir_conexion,
     ahora_iso,
