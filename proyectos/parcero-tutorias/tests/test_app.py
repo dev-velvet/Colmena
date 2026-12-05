@@ -2,42 +2,90 @@
 
 from __future__ import annotations
 
-import asyncio
 import importlib
+import inspect
+import json
 import os
 import sys
 from datetime import date, timedelta
+from urllib.parse import parse_qs, urlsplit
 
-import httpx
 import pytest
+from fastapi.params import Param
+from fastapi.responses import FileResponse, JSONResponse
+from fastapi.routing import APIRoute
 
 RAIZ_PROYECTO = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 if RAIZ_PROYECTO not in sys.path:
     sys.path.insert(0, RAIZ_PROYECTO)
 
 
-class _ClienteASGI:
-    """Cliente síncrono sobre httpx.ASGITransport para ejecutar FastAPI sin portal bloqueante."""
+class _RespuestaSync:
+    """Adaptador de respuesta compatible con peticiones síncronas."""
+
+    def __init__(self, status_code: int, body: bytes = b"", text: str = ""):
+        self.status_code = status_code
+        self.body = body
+        self.text = text
+
+    def json(self):
+        return json.loads(self.body.decode("utf-8"))
+
+
+class _ClienteFastAPISync:
+    """Despachador síncrono sobre rutas FastAPI (sin socketpair/event loop)."""
 
     def __init__(self, app):
         self.app = app
 
-    def request(self, method: str, url: str, **kwargs):
-        async def _call():
-            transport = httpx.ASGITransport(app=self.app)
-            async with httpx.AsyncClient(transport=transport, base_url="http://testserver") as ac:
-                return await ac.request(method, url, **kwargs)
+    def request(self, method: str, url: str, json_body: dict | None = None):
+        parsed = urlsplit(url)
+        scope = {"type": "http", "method": method.upper(), "path": parsed.path}
+        query_params = {k: v[0] for k, v in parse_qs(parsed.query).items()}
 
-        return asyncio.run(_call())
+        for route in self.app.routes:
+            if not isinstance(route, APIRoute):
+                continue
+            match, child_scope = route.matches(scope)
+            if match.name != "FULL":
+                continue
 
-    def get(self, url: str, **kwargs):
-        return self.request("GET", url, **kwargs)
+            kwargs = dict(child_scope.get("path_params", {}))
+            sig = inspect.signature(route.endpoint)
+            for pname, param in sig.parameters.items():
+                if pname in kwargs:
+                    continue
+                if pname == "datos":
+                    kwargs[pname] = json_body if json_body is not None else {}
+                elif pname in query_params:
+                    val = query_params[pname]
+                    kwargs[pname] = int(val) if param.annotation is int else val
+                elif isinstance(param.default, Param):
+                    kwargs[pname] = param.default.default
+                elif param.default is not inspect.Parameter.empty:
+                    kwargs[pname] = param.default
 
-    def post(self, url: str, **kwargs):
-        return self.request("POST", url, **kwargs)
+            res = route.endpoint(**kwargs)
+            if isinstance(res, JSONResponse):
+                return _RespuestaSync(res.status_code, res.body, res.body.decode("utf-8"))
+            if isinstance(res, FileResponse):
+                with open(res.path, "r", encoding="utf-8") as fh:
+                    txt = fh.read()
+                return _RespuestaSync(200, txt.encode("utf-8"), txt)
+            status = route.status_code or 200
+            raw = json.dumps(res, ensure_ascii=False).encode("utf-8")
+            return _RespuestaSync(status, raw, raw.decode("utf-8"))
 
-    def patch(self, url: str, **kwargs):
-        return self.request("PATCH", url, **kwargs)
+        raise AssertionError(f"Ruta no encontrada: {method} {url}")
+
+    def get(self, url: str):
+        return self.request("GET", url)
+
+    def post(self, url: str, json: dict | None = None):
+        return self.request("POST", url, json_body=json)
+
+    def patch(self, url: str, json: dict | None = None):
+        return self.request("PATCH", url, json_body=json)
 
 
 @pytest.fixture()
@@ -53,7 +101,7 @@ def cliente(tmp_path, monkeypatch):
 
     modulo = importlib.reload(modulo)
     modulo.inicializar_esquema()
-    return _ClienteASGI(modulo.app)
+    return _ClienteFastAPISync(modulo.app)
 
 
 def crear_base_ejemplo(cliente) -> dict:
@@ -77,8 +125,9 @@ def test_app_web_y_estaticos(cliente):
     assert r_html.status_code == 200
     assert "Colmena · Parcero - Tutorías" in r_html.text
 
-    assert cliente.get("/static/styles.css").status_code == 200
-    assert cliente.get("/static/app.js").status_code == 200
+    assert cliente.get("/styles.css").status_code == 200
+    assert cliente.get("/app.js").status_code == 200
+    assert cliente.get("/config.js").status_code == 200
 
 
 def test_salud_y_listo(cliente):
@@ -122,7 +171,6 @@ def test_reglas_tutoria_especialidad_duplicado_cupo_y_finalizar(cliente):
     datos = crear_base_ejemplo(cliente)
     e1, e2, t1 = datos["e1"], datos["e2"], datos["t1"]
 
-    # Tutor no domina inglés -> 422
     r_esp = cliente.post(
         "/tutorias",
         json={
@@ -134,7 +182,6 @@ def test_reglas_tutoria_especialidad_duplicado_cupo_y_finalizar(cliente):
     )
     assert r_esp.status_code == 422
 
-    # Asignación válida -> 201
     r_ok = cliente.post(
         "/tutorias",
         json={
@@ -147,7 +194,6 @@ def test_reglas_tutoria_especialidad_duplicado_cupo_y_finalizar(cliente):
     assert r_ok.status_code == 201
     tuto_id = r_ok.json()["id"]
 
-    # Duplicado misma materia y estudiante -> 409
     r_dup = cliente.post(
         "/tutorias",
         json={
@@ -159,7 +205,6 @@ def test_reglas_tutoria_especialidad_duplicado_cupo_y_finalizar(cliente):
     )
     assert r_dup.status_code == 409
 
-    # Cupo del tutor lleno -> 409
     r_cupo = cliente.post(
         "/tutorias",
         json={
@@ -171,12 +216,10 @@ def test_reglas_tutoria_especialidad_duplicado_cupo_y_finalizar(cliente):
     )
     assert r_cupo.status_code == 409
 
-    # Finalizar tutoría libera el cupo del tutor
     r_fin = cliente.patch(f"/tutorias/{tuto_id}/finalizar")
     assert r_fin.status_code == 200
     assert r_fin.json()["estado"] == "finalizada"
 
-    # Ahora sí puede tomar al segundo estudiante
     r_e2 = cliente.post(
         "/tutorias",
         json={
@@ -191,7 +234,7 @@ def test_reglas_tutoria_especialidad_duplicado_cupo_y_finalizar(cliente):
 
 def test_sesiones_y_alertas_acompanamiento(cliente):
     datos = crear_base_ejemplo(cliente)
-    e1, e2, t1 = datos["e1"], datos["e2"], datos["t1"]
+    e1, t1 = datos["e1"], datos["t1"]
 
     tuto = cliente.post(
         "/tutorias",
@@ -203,14 +246,12 @@ def test_sesiones_y_alertas_acompanamiento(cliente):
         },
     ).json()
 
-    # Exige compromiso -> 422
     r_sin_comp = cliente.post(
         f"/tutorias/{tuto['id']}/sesiones",
         json={"tema": "Límites", "compromiso": "", "comprension": "medio"},
     )
     assert r_sin_comp.status_code == 422
 
-    # Sesión antigua con comprensión baja -> genera alertas de seguimiento_vencido y comprension_baja
     hace_20_dias = (date.today() - timedelta(days=20)).isoformat()
     r_ses = cliente.post(
         f"/tutorias/{tuto['id']}/sesiones",
@@ -225,11 +266,10 @@ def test_sesiones_y_alertas_acompanamiento(cliente):
 
     alertas = cliente.get("/colmena/alertas").json()["alertas"]
     tipos = {a["tipo"] for a in alertas}
-    assert "sin_acompanamiento" in tipos  # e2 no tiene tutoría
-    assert "seguimiento_vencido" in tipos  # sesión hace 20 días (> 15)
-    assert "comprension_baja" in tipos  # comprensión baja
+    assert "sin_acompanamiento" in tipos
+    assert "seguimiento_vencido" in tipos
+    assert "comprension_baja" in tipos
 
-    # Finalizar impide nuevas sesiones
     cliente.patch(f"/tutorias/{tuto['id']}/finalizar")
     r_cerrada = cliente.post(
         f"/tutorias/{tuto['id']}/sesiones",

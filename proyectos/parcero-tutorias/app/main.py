@@ -159,6 +159,24 @@ def inicio_web():
     return FileResponse(str(indice))
 
 
+@app.get("/styles.css", include_in_schema=False)
+def estilos_web():
+    """Sirve la hoja de estilos de la app web."""
+    return FileResponse(str(RUTA_WEB / "styles.css"), media_type="text/css")
+
+
+@app.get("/app.js", include_in_schema=False)
+def script_web():
+    """Sirve el JavaScript principal de la app web."""
+    return FileResponse(str(RUTA_WEB / "app.js"), media_type="application/javascript")
+
+
+@app.get("/config.js", include_in_schema=False)
+def config_web():
+    """Sirve la configuración por defecto cuando el frontend corre junto a la API."""
+    return FileResponse(str(RUTA_WEB / "config.js"), media_type="application/javascript")
+
+
 # ---------------------------------------------------------- Operación y salud
 @app.get("/salud")
 def salud():

@@ -1,4 +1,6 @@
 const $ = (id) => document.getElementById(id);
+const CONFIG = window.CONFIG || { API_URL: "" };
+const API_URL = String(CONFIG.API_URL || "").trim().replace(/\/+$/, "");
 
 const estado = {
   materias: [],
@@ -21,7 +23,7 @@ function mostrarMensaje(texto, tipo = "exito") {
 }
 
 async function api(ruta, opciones = {}) {
-  const resp = await fetch(ruta, opciones);
+  const resp = await fetch(`${API_URL}${ruta}`, opciones);
   const cuerpo = await resp.json().catch(() => ({}));
   if (!resp.ok) {
     throw new Error(cuerpo.error || `Error HTTP ${resp.status}`);

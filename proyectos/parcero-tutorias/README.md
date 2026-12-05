@@ -30,6 +30,35 @@ cp .env.ejemplo .env
 docker compose up -d --build
 ```
 
+## Despliegue en la nube: Render (API) + Vercel (Frontend)
+
+### 1. API en Render
+1. Crea un **Web Service** en Render conectado a tu repositorio (`https://github.com/dev-velvet/Colmena`).
+2. Configura:
+   - **Root Directory:** `proyectos/parcero-tutorias`
+   - **Runtime:** `Python 3`
+   - **Build Command:** `pip install -r requirements.txt`
+   - **Start Command:** `uvicorn app.main:app --host 0.0.0.0 --port $PORT`
+   - **Health Check Path:** `/salud`
+3. Agrega las variables de entorno en **Environment**:
+   - `APP_VERSION` = `1.0.0`
+   - `SEED_DEMO` = `true`
+   - `DIAS_ALERTA_SIN_SESION` = `15`
+   - `DATABASE_URL` = tu cadena de PostgreSQL (de Render Postgres o Supabase Session Pooler; si se omite usa SQLite local efímero)
+   - `CORS_ORIGIN` = `*` (luego reemplázalo por la URL exacta de Vercel)
+
+### 2. Frontend en Vercel
+1. Crea un proyecto nuevo en Vercel conectado al mismo repositorio.
+2. Configura:
+   - **Root Directory:** `proyectos/parcero-tutorias/web`
+   - **Framework Preset:** `Other`
+   - **Build Command:** `node build.js` (ya definido en `web/vercel.json`)
+   - **Output Directory:** `dist` (ya definido en `web/vercel.json`)
+3. En **Environment Variables** agrega:
+   - `API_URL` = `https://tu-api-en-render.onrender.com` (sin `/` al final)
+4. Haz **Redeploy** en Vercel para que `build.js` genere `dist/config.js` con tu `API_URL`.
+5. Regresa a Render y actualiza `CORS_ORIGIN` con tu URL de Vercel (por ejemplo `https://colmena-tutorias.vercel.app`).
+
 ## Pruebas automáticas
 
 ```bash
