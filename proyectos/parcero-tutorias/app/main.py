@@ -17,15 +17,20 @@ from __future__ import annotations
 import json
 import logging
 import os
+import sys
 import uuid
 from contextlib import asynccontextmanager
-from datetime import date, datetime, timezone
+from datetime import date
 from pathlib import Path
 
-from fastapi import Body, FastAPI, Query, Request
+from fastapi import Body, FastAPI, Query
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
+
+RUTA_BASE = Path(__file__).resolve().parent.parent
+if str(RUTA_BASE) not in sys.path:
+    sys.path.insert(0, str(RUTA_BASE))
 
 from app.db import (
     abrir_conexion,
@@ -46,7 +51,6 @@ VERSION = os.getenv("APP_VERSION", "1.0.0")
 DIAS_ALERTA_SIN_SESION = int(os.getenv("DIAS_ALERTA_SIN_SESION", "15"))
 NIVELES_COMPRENSION = {"bajo", "medio", "alto"}
 
-RUTA_BASE = Path(__file__).resolve().parent.parent
 RUTA_WEB = RUTA_BASE / "web"
 
 
@@ -778,3 +782,10 @@ def cargar_demo():
         "mensaje": "Datos de ejemplo cargados" if resultado["insertados"] else "La base ya tenía datos",
         **resultado,
     }
+
+
+if __name__ == "__main__":
+    import uvicorn
+
+    uvicorn.run(app, host="[IP_ADDRESS]", port=int(os.getenv("PORT", "8080")))
+    

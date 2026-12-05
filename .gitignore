@@ -3,6 +3,7 @@ __pycache__/
 *.pyc
 .venv/
 datos-locales/
+proyectos/parcero-tutorias/app/venv
 
 # Terraform: el estado y las carpetas de trabajo no se suben al repositorio
 .terraform/
