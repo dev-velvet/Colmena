@@ -7,7 +7,7 @@ const destino = path.join(__dirname, "dist");
 fs.rmSync(destino, { recursive: true, force: true });
 fs.mkdirSync(destino, { recursive: true });
 
-for (const archivo of ["index.html", "styles.css", "app.js"]) {
+for (const archivo of ["index.html", "styles.css", "app.js", "abeja.js"]) {
   fs.copyFileSync(path.join(origen, archivo), path.join(destino, archivo));
 }
 

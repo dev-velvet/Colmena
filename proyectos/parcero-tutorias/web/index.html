@@ -4,31 +4,45 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Colmena · Parcero - Tutorías de Materias</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@1,9..144,600&family=Inter:wght@400;500;600;700&display=swap">
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
   <header class="topbar">
-    <div class="brand">
-      <span class="queen-icon" aria-hidden="true">👑🐝</span>
-      <div>
-        <h1>Colmena · Parcero - Tutorías</h1>
-        <p class="subtitle">Acompañamiento académico por materias para toda la colmena</p>
+    <div class="topbar-inner">
+      <div class="brand">
+        <svg class="brand-mark" viewBox="0 0 40 40" aria-hidden="true" focusable="false">
+          <path class="brand-mark-hex" d="M20 2.5 35.16 11.25v17.5L20 37.5 4.84 28.75v-17.5z"/>
+          <path class="brand-mark-crown" d="M12 25.5 13 15.5l4.2 4.6L20 13.5l2.8 6.6 4.2-4.6 1 10z"/>
+          <path class="brand-mark-base" d="M12.5 28.75h15"/>
+        </svg>
+        <div class="brand-text">
+          <p class="brand-eyebrow">Colmena</p>
+          <h1 class="brand-title">
+            <span class="brand-name">Parcero</span>
+            <span class="brand-product">Tutorías por materia</span>
+          </h1>
+        </div>
+      </div>
+      <div class="status-bar">
+        <span class="pill" id="pill-api"><span class="dot"></span> API</span>
+        <span class="pill" id="pill-db"><span class="dot"></span> Base de datos</span>
+        <button type="button" id="btn-demo" class="btn-header">Cargar datos demo</button>
       </div>
     </div>
-    <div class="status-bar">
-      <span class="pill" id="pill-api"><span class="dot"></span> API</span>
-      <span class="pill" id="pill-db"><span class="dot"></span> Base de datos</span>
-      <button type="button" id="btn-demo" class="btn-secondary">Cargar datos demo</button>
-    </div>
-  </header>
 
-  <nav class="tabs" aria-label="Secciones de Parcero Tutorías">
-    <button type="button" class="tab active" data-tab="tablero">Tablero y Alertas</button>
-    <button type="button" class="tab" data-tab="tutorias">Tutorías y Sesiones</button>
-    <button type="button" class="tab" data-tab="materias">Materias</button>
-    <button type="button" class="tab" data-tab="tutores">Tutores (Parceros)</button>
-    <button type="button" class="tab" data-tab="estudiantes">Estudiantes</button>
-  </nav>
+    <nav class="tabs" aria-label="Secciones de Parcero Tutorías">
+      <div class="tabs-inner">
+        <button type="button" class="tab active" data-tab="tablero" aria-current="page">Tablero y Alertas</button>
+        <button type="button" class="tab" data-tab="tutorias">Tutorías y Sesiones</button>
+        <button type="button" class="tab" data-tab="materias">Materias</button>
+        <button type="button" class="tab" data-tab="tutores">Tutores (Parceros)</button>
+        <button type="button" class="tab" data-tab="estudiantes">Estudiantes</button>
+      </div>
+    </nav>
+  </header>
 
   <div id="toast" class="toast" hidden role="status"></div>
 
@@ -38,19 +52,19 @@
       <div class="kpis">
         <article class="kpi">
           <span class="kpi-label">Materias activas</span>
-          <strong id="kpi-materias">0</strong>
+          <strong class="kpi-value" id="kpi-materias">0</strong>
         </article>
         <article class="kpi">
-          <span class="kpi-label">Tutores disponibles</span>
-          <strong id="kpi-tutores">0</strong>
+          <span class="kpi-label">Tutores con cupo</span>
+          <strong class="kpi-value" id="kpi-tutores">0</strong>
         </article>
         <article class="kpi">
           <span class="kpi-label">Tutorías activas</span>
-          <strong id="kpi-tutorias">0</strong>
+          <strong class="kpi-value" id="kpi-tutorias">0</strong>
         </article>
         <article class="kpi kpi-alert">
           <span class="kpi-label">Alertas de acompañamiento</span>
-          <strong id="kpi-alertas">0</strong>
+          <strong class="kpi-value" id="kpi-alertas">0</strong>
         </article>
       </div>
 
@@ -243,11 +257,12 @@
   </main>
 
   <footer class="footer">
-    <span>👑🐝 Colmena · Parcero - Tutorías de Materias</span>
+    <span>Colmena · Parcero - Tutorías de Materias</span>
     <span id="footer-info">Conectando…</span>
   </footer>
 
   <script src="config.js"></script>
   <script src="app.js"></script>
+  <script src="abeja.js"></script>
 </body>
 </html>
