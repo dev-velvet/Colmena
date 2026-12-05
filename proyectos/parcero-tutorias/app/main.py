@@ -17,15 +17,41 @@ from __future__ import annotations
 import json
 import logging
 import os
+import sys
 import uuid
 from contextlib import asynccontextmanager
-from datetime import date, datetime, timezone
+from datetime import date
 from pathlib import Path
 
-from fastapi import Body, FastAPI, Query, Request
+from fastapi import Body, FastAPI, Query
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
+
+RUTA_BASE = Path(__file__).resolve().parent.parent
+if str(RUTA_BASE) not in sys.path:
+    sys.path.insert(0, str(RUTA_BASE))
+
+
+def _cargar_env_si_existe() -> None:
+    """Carga variables desde .env en ejecución local sin sobrescribir variables reales del sistema."""
+    if "PYTEST_CURRENT_TEST" in os.environ:
+        return
+    archivo_env = RUTA_BASE / ".env"
+    if not archivo_env.is_file():
+        return
+    for linea in archivo_env.read_text(encoding="utf-8").splitlines():
+        linea = linea.strip()
+        if not linea or linea.startswith("#") or "=" not in linea:
+            continue
+        clave, valor = linea.split("=", 1)
+        clave = clave.strip()
+        valor = valor.strip().strip('"').strip("'")
+        if clave:
+            os.environ.setdefault(clave, valor)
+
+
+_cargar_env_si_existe()
 
 from app.db import (
     abrir_conexion,
@@ -46,7 +72,6 @@ VERSION = os.getenv("APP_VERSION", "1.0.0")
 DIAS_ALERTA_SIN_SESION = int(os.getenv("DIAS_ALERTA_SIN_SESION", "15"))
 NIVELES_COMPRENSION = {"bajo", "medio", "alto"}
 
-RUTA_BASE = Path(__file__).resolve().parent.parent
 RUTA_WEB = RUTA_BASE / "web"
 
 
@@ -157,6 +182,24 @@ def inicio_web():
     if not indice.exists():
         return JSONResponse({"mensaje": "Parcero - Tutorías API activa. Visita /docs"})
     return FileResponse(str(indice))
+
+
+@app.get("/styles.css", include_in_schema=False)
+def estilos_web():
+    """Sirve la hoja de estilos de la app web."""
+    return FileResponse(str(RUTA_WEB / "styles.css"), media_type="text/css")
+
+
+@app.get("/app.js", include_in_schema=False)
+def script_web():
+    """Sirve el JavaScript principal de la app web."""
+    return FileResponse(str(RUTA_WEB / "app.js"), media_type="application/javascript")
+
+
+@app.get("/config.js", include_in_schema=False)
+def config_web():
+    """Sirve la configuración por defecto cuando el frontend corre junto a la API."""
+    return FileResponse(str(RUTA_WEB / "config.js"), media_type="application/javascript")
 
 
 # ---------------------------------------------------------- Operación y salud
@@ -760,3 +803,10 @@ def cargar_demo():
         "mensaje": "Datos de ejemplo cargados" if resultado["insertados"] else "La base ya tenía datos",
         **resultado,
     }
+
+
+if __name__ == "__main__":
+    import uvicorn
+
+    uvicorn.run(app, host="[IP_ADDRESS]", port=int(os.getenv("PORT", "8080")))
+    

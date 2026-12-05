@@ -1,0 +1,6 @@
+__pycache__/
+*.pyc
+.env
+datos-locales/
+web/dist/
+.pytest_cache/
