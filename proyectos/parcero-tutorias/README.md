@@ -48,16 +48,34 @@ docker compose up -d --build
    - `CORS_ORIGIN` = `*` (luego reemplázalo por la URL exacta de Vercel)
 
 ### 2. Frontend en Vercel
-1. Crea un proyecto nuevo en Vercel conectado al mismo repositorio.
-2. Configura:
-   - **Root Directory:** `proyectos/parcero-tutorias/web`
-   - **Framework Preset:** `Other`
-   - **Build Command:** `node build.js` (ya definido en `web/vercel.json`)
-   - **Output Directory:** `dist` (ya definido en `web/vercel.json`)
-3. En **Environment Variables** agrega:
-   - `API_URL` = `https://tu-api-en-render.onrender.com` (sin `/` al final)
-4. Haz **Redeploy** en Vercel para que `build.js` genere `dist/config.js` con tu `API_URL`.
-5. Regresa a Render y actualiza `CORS_ORIGIN` con tu URL de Vercel (por ejemplo `https://colmena-tutorias.vercel.app`).
+
+Antes: la API de Render ya debe responder en `https://TU-API.onrender.com/salud`.
+
+1. En Vercel: **Add New → Project** e importa el repositorio `dev-velvet/Colmena`.
+2. En **Configure Project**:
+   - **Root Directory:** `proyectos/parcero-tutorias/web` (botón **Edit**).
+   - **Framework Preset:** `Other`.
+   - **Build Command** y **Output Directory:** déjalos como vienen. Vercel los toma de `web/vercel.json` (`node build.js` → `dist`).
+3. En **Environment Variables** agrega, para Production y Preview:
+   - `API_URL` = `https://TU-API.onrender.com` (sin `/` al final).
+4. Pulsa **Deploy**. Vercel publica `main` como producción y cada rama o PR como preview.
+5. En Render, cambia `CORS_ORIGIN` por la URL de Vercel (por ejemplo `https://colmena-tutorias.vercel.app`). Acepta varias separadas por coma. Las previews tienen otra URL: si las van a usar, agrégalas o deja `*`.
+
+**Cómo saber que quedó bien**
+
+- `https://TU-WEB.vercel.app/config.js` muestra tu `API_URL`.
+- En la cabecera, **API** y **Base de datos** salen en verde y el tablero carga datos.
+
+`build.js` escribe `API_URL` en `dist/config.js` al construir. Si cambias la variable, haz **Redeploy**.
+
+**Si algo falla**
+
+| Síntoma | Causa | Arreglo |
+|---|---|---|
+| API y Base de datos en rojo; la consola dice CORS | `CORS_ORIGIN` no incluye la URL de Vercel | Agrégala en Render (se reinicia solo) |
+| `config.js` trae `API_URL: ""` | Falta la variable o no se hizo Redeploy | Agrégala y haz Redeploy |
+| La primera carga tarda cerca de un minuto | El plan gratis de Render se duerme sin tráfico | Espera y recarga |
+| Un `.js` o `.css` da 404 | No está en la lista de `web/build.js` | Agrégalo (el CI lo detecta, ver [CI.md](CI.md)) |
 
 ## Pruebas automáticas
 
