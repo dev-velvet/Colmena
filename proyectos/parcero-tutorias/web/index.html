@@ -1,0 +1,252 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Colmena · Parcero - Tutorías de Materias</title>
+  <link rel="stylesheet" href="/static/styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="queen-icon" aria-hidden="true">👑🐝</span>
+      <div>
+        <h1>Colmena · Parcero - Tutorías</h1>
+        <p class="subtitle">Acompañamiento académico por materias para toda la colmena</p>
+      </div>
+    </div>
+    <div class="status-bar">
+      <span class="pill" id="pill-api"><span class="dot"></span> API</span>
+      <span class="pill" id="pill-db"><span class="dot"></span> Base de datos</span>
+      <button type="button" id="btn-demo" class="btn-secondary">Cargar datos demo</button>
+    </div>
+  </header>
+
+  <nav class="tabs" aria-label="Secciones de Parcero Tutorías">
+    <button type="button" class="tab active" data-tab="tablero">Tablero y Alertas</button>
+    <button type="button" class="tab" data-tab="tutorias">Tutorías y Sesiones</button>
+    <button type="button" class="tab" data-tab="materias">Materias</button>
+    <button type="button" class="tab" data-tab="tutores">Tutores (Parceros)</button>
+    <button type="button" class="tab" data-tab="estudiantes">Estudiantes</button>
+  </nav>
+
+  <div id="toast" class="toast" hidden role="status"></div>
+
+  <main class="container">
+    <!-- Tablero y Alertas -->
+    <section id="panel-tablero" class="panel active">
+      <div class="kpis">
+        <article class="kpi">
+          <span class="kpi-label">Materias activas</span>
+          <strong id="kpi-materias">0</strong>
+        </article>
+        <article class="kpi">
+          <span class="kpi-label">Tutores disponibles</span>
+          <strong id="kpi-tutores">0</strong>
+        </article>
+        <article class="kpi">
+          <span class="kpi-label">Tutorías activas</span>
+          <strong id="kpi-tutorias">0</strong>
+        </article>
+        <article class="kpi kpi-alert">
+          <span class="kpi-label">Alertas de acompañamiento</span>
+          <strong id="kpi-alertas">0</strong>
+        </article>
+      </div>
+
+      <section class="card">
+        <div class="card-head">
+          <h2>Alertas de acompañamiento en la colmena</h2>
+          <button type="button" id="btn-refrescar-alertas" class="btn-outline">Actualizar</button>
+        </div>
+        <p class="hint">Detecta estudiantes sin tutoría activa, seguimientos vencidos o comprensión baja.</p>
+        <ul id="lista-alertas" class="list"></ul>
+      </section>
+    </section>
+
+    <!-- Tutorías y Sesiones -->
+    <section id="panel-tutorias" class="panel">
+      <div class="grid-two">
+        <section class="card">
+          <h2>Asignar tutoría por materia</h2>
+          <form id="form-tutoria" class="form">
+            <label>
+              Estudiante *
+              <select name="estudiante_id" id="sel-tuto-estudiante" required></select>
+            </label>
+            <label>
+              Materia *
+              <select name="materia_codigo" id="sel-tuto-materia" required></select>
+            </label>
+            <label>
+              Tutor (Parcero) *
+              <select name="tutor_id" id="sel-tuto-tutor" required></select>
+            </label>
+            <label>
+              Objetivo académico *
+              <input type="text" name="objetivo" placeholder="Ej. Refuerzo de derivadas e integrales" required>
+            </label>
+            <button type="submit" class="btn-primary">Crear tutoría</button>
+          </form>
+        </section>
+
+        <section class="card">
+          <div class="card-head">
+            <h2>Tutorías registradas</h2>
+            <div class="filters">
+              <select id="filtro-tuto-materia" aria-label="Filtrar por materia">
+                <option value="">Todas las materias</option>
+              </select>
+              <select id="filtro-tuto-estado" aria-label="Filtrar por estado">
+                <option value="">Todos los estados</option>
+                <option value="activa">Activas</option>
+                <option value="finalizada">Finalizadas</option>
+              </select>
+            </div>
+          </div>
+          <ul id="lista-tutorias" class="list"></ul>
+        </section>
+      </div>
+
+      <section id="detalle-tutoria" class="card detail-card" hidden>
+        <div class="card-head">
+          <div>
+            <h2 id="detalle-titulo">Seguimiento de tutoría</h2>
+            <p id="detalle-subtitulo" class="hint"></p>
+          </div>
+          <button type="button" id="btn-cerrar-detalle" class="btn-outline">Cerrar detalle</button>
+        </div>
+
+        <div class="grid-two">
+          <div>
+            <h3>Historial de sesiones</h3>
+            <ul id="lista-sesiones" class="list"></ul>
+          </div>
+          <div>
+            <h3>Registrar nueva sesión</h3>
+            <form id="form-sesion" class="form">
+              <label>
+                Fecha *
+                <input type="date" name="fecha" id="sesion-fecha" required>
+              </label>
+              <label>
+                Tema de la materia *
+                <input type="text" name="tema" placeholder="Ej. Regla de la cadena" required>
+              </label>
+              <label>
+                Compromiso / ejercicio *
+                <input type="text" name="compromiso" placeholder="Ej. Resolver 5 ejercicios de práctica" required>
+              </label>
+              <label>
+                Nivel de comprensión *
+                <select name="comprension" required>
+                  <option value="alto">Alto</option>
+                  <option value="medio" selected>Medio</option>
+                  <option value="bajo">Bajo</option>
+                </select>
+              </label>
+              <label>
+                Observaciones
+                <textarea name="observaciones" rows="2" placeholder="Notas opcionales del tutor"></textarea>
+              </label>
+              <button type="submit" class="btn-primary">Guardar sesión</button>
+            </form>
+          </div>
+        </div>
+      </section>
+    </section>
+
+    <!-- Materias -->
+    <section id="panel-materias" class="panel">
+      <div class="grid-two">
+        <section class="card">
+          <h2>Registrar materia</h2>
+          <form id="form-materia" class="form">
+            <label>
+              Código *
+              <input type="text" name="codigo" placeholder="Ej. quimica-general" required>
+            </label>
+            <label>
+              Nombre de la materia *
+              <input type="text" name="nombre" placeholder="Ej. Química General" required>
+            </label>
+            <label>
+              Área
+              <input type="text" name="area" placeholder="Ej. Ciencias Básicas" value="General">
+            </label>
+            <button type="submit" class="btn-primary">Guardar materia</button>
+          </form>
+        </section>
+        <section class="card">
+          <h2>Catálogo de materias</h2>
+          <ul id="lista-materias" class="list"></ul>
+        </section>
+      </div>
+    </section>
+
+    <!-- Tutores -->
+    <section id="panel-tutores" class="panel">
+      <div class="grid-two">
+        <section class="card">
+          <h2>Registrar tutor (Parcero)</h2>
+          <form id="form-tutor" class="form">
+            <label>
+              Nombre completo *
+              <input type="text" name="nombre" placeholder="Ej. Laura Martínez" required>
+            </label>
+            <fieldset class="fieldset">
+              <legend>Materias que domina *</legend>
+              <div id="checks-materias-tutor" class="checkbox-grid"></div>
+            </fieldset>
+            <label>
+              Cupo máximo de tutorías activas *
+              <input type="number" name="cupo_maximo" min="1" max="20" value="3" required>
+            </label>
+            <button type="submit" class="btn-primary">Guardar tutor</button>
+          </form>
+        </section>
+        <section class="card">
+          <div class="card-head">
+            <h2>Tutores de la colmena</h2>
+            <select id="filtro-tutor-materia" aria-label="Filtrar tutores por materia">
+              <option value="">Todas las materias</option>
+            </select>
+          </div>
+          <ul id="lista-tutores" class="list"></ul>
+        </section>
+      </div>
+    </section>
+
+    <!-- Estudiantes -->
+    <section id="panel-estudiantes" class="panel">
+      <div class="grid-two">
+        <section class="card">
+          <h2>Registrar estudiante</h2>
+          <form id="form-estudiante" class="form">
+            <label>
+              Nombre completo *
+              <input type="text" name="nombre" placeholder="Ej. Daniel Torres" required>
+            </label>
+            <label>
+              Comunidad / grupo
+              <input type="text" name="comunidad" placeholder="Ej. Comunidad Norte" value="Comunidad General">
+            </label>
+            <button type="submit" class="btn-primary">Guardar estudiante</button>
+          </form>
+        </section>
+        <section class="card">
+          <h2>Estudiantes registrados</h2>
+          <ul id="lista-estudiantes" class="list"></ul>
+        </section>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <span>👑🐝 Colmena · Parcero - Tutorías de Materias</span>
+    <span id="footer-info">Conectando…</span>
+  </footer>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>

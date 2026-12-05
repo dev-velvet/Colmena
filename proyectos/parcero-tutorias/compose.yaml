@@ -1,0 +1,43 @@
+# Colmena · Parcero - Tutorías (App Web + API + PostgreSQL)
+name: colmena-parcero
+
+services:
+  api:
+    build:
+      context: .
+      args:
+        APP_VERSION: "1.0.0"
+    image: colmena/parcero-tutorias:1.0.0
+    env_file: .env
+    environment:
+      DB_HOST: db
+      DB_PORT: "5432"
+      SEED_DEMO: "true"
+    ports:
+      - "8080:8080"
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: unless-stopped
+    networks: [interna]
+
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: ${DB_NAME}
+      POSTGRES_USER: ${DB_USER}
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
+    volumes:
+      - datos-colmena:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    networks: [interna]
+
+volumes:
+  datos-colmena:
+
+networks:
+  interna:
