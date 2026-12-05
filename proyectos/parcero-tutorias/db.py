@@ -33,15 +33,19 @@ def abrir_conexion():
 
         database_url = os.getenv("DATABASE_URL")
         if database_url:
-            con = psycopg.connect(database_url, connect_timeout=3)
+            extra = {"prepare_threshold": None} if ":6543/" in database_url else {}
+            con = psycopg.connect(database_url, connect_timeout=10, **extra)
         else:
+            host = os.environ["DB_HOST"]
+            sslmode_default = "disable" if host in {"db", "localhost", "127.0.0.1"} else "require"
             con = psycopg.connect(
-                host=os.environ["DB_HOST"],
+                host=host,
                 port=int(os.getenv("DB_PORT", "5432")),
                 dbname=os.getenv("DB_NAME", "colmena"),
                 user=os.getenv("DB_USER", "colmena"),
                 password=os.getenv("DB_PASSWORD", ""),
-                connect_timeout=3,
+                sslmode=os.getenv("DB_SSLMODE", sslmode_default),
+                connect_timeout=10,
             )
     else:
         carpeta = os.getenv("DATA_DIR", os.path.join(os.getcwd(), "datos-locales"))
@@ -233,3 +237,5 @@ def cargar_datos_demo() -> dict[str, int]:
             )
 
     return {"insertados": 1}
+
+

@@ -53,7 +53,7 @@ def _cargar_env_si_existe() -> None:
 
 _cargar_env_si_existe()
 
-from app.db import (
+from db import (
     abrir_conexion,
     ahora_iso,
     cargar_datos_demo,
@@ -82,8 +82,9 @@ async def lifespan(_: FastAPI):
         inicializar_esquema()
         if os.getenv("SEED_DEMO", "").lower() == "true":
             cargar_datos_demo()
+        log.info("Base de datos inicializada con motor: %s", motor())
     except Exception as exc:  # noqa: BLE001 - /listo reportará indisponibilidad si la BD aún no inicia
-        log.warning("No se pudo inicializar esquema al arranque: %s", exc)
+        log.warning("No se pudo inicializar esquema (%s): %s", motor(), exc)
     yield
 
 
