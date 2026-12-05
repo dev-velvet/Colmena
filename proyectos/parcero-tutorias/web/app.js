@@ -45,7 +45,10 @@ async function revisarSalud() {
 
 function activarTab(nombre) {
   document.querySelectorAll(".tab").forEach((b) => {
-    b.classList.toggle("active", b.dataset.tab === nombre);
+    const activa = b.dataset.tab === nombre;
+    b.classList.toggle("active", activa);
+    if (activa) b.setAttribute("aria-current", "page");
+    else b.removeAttribute("aria-current");
   });
   document.querySelectorAll(".panel").forEach((p) => {
     p.classList.toggle("active", p.id === `panel-${nombre}`);
@@ -59,10 +62,20 @@ function elementoVacio(texto) {
   return li;
 }
 
+// Textos legibles para los tipos de alerta que envía la API.
+const ETIQUETAS_ALERTA = {
+  sin_acompanamiento: "Sin acompañamiento",
+  seguimiento_vencido: "Seguimiento vencido",
+  comprension_baja: "Comprensión baja",
+};
+
+const etiquetaAlerta = (tipo) => ETIQUETAS_ALERTA[tipo] ?? tipo.replaceAll("_", " ");
+
 function crearBadge(texto, clase = "") {
   const span = document.createElement("span");
   span.className = `badge ${clase}`.trim();
-  span.textContent = texto;
+  const limpio = String(texto);
+  span.textContent = limpio.charAt(0).toUpperCase() + limpio.slice(1);
   return span;
 }
 
@@ -73,6 +86,7 @@ function renderKpis() {
   const activas = estado.tutorias.filter((t) => t.estado === "activa").length;
   $("kpi-tutorias").textContent = activas;
   $("kpi-alertas").textContent = estado.alertas.length;
+  $("kpi-alertas").closest(".kpi").classList.toggle("is-alert", estado.alertas.length > 0);
 }
 
 function renderAlertas() {
@@ -95,7 +109,7 @@ function renderAlertas() {
     detalle.className = "item-meta";
     detalle.textContent = a.tutor_nombre ? `${a.detalle} Tutor: ${a.tutor_nombre}.` : a.detalle;
     main.append(titulo, detalle);
-    li.append(main, crearBadge(a.tipo.replace("_", " "), a.severidad));
+    li.append(main, crearBadge(etiquetaAlerta(a.tipo), a.severidad));
     ul.append(li);
   }
 }
