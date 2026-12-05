@@ -75,8 +75,7 @@ python scripts/revisar_endpoints.py https://TU-API.onrender.com
 
 Ojo: el script crea datos de prueba (una materia `ci-materia-…` con su estudiante, tutor y tutoría finalizada). Contra la base real, quedan guardados.
 
-GitHub Actions (`.github/workflows/parcero-tutorias.yml`) corre todo esto en cada cambio de esta carpeta:
-pruebas, endpoints sobre PostgreSQL, imagen Docker y build de la web.
+GitHub Actions corre todo esto en cada cambio de esta carpeta: pruebas, endpoints sobre PostgreSQL, imagen Docker y build de la web. Qué revisa cada job, los 26 chequeos y cómo actualizarlos: [CI.md](CI.md).
 
 ## Endpoints principales
 
